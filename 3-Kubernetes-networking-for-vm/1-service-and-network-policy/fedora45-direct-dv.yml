@@ -1,0 +1,62 @@
+apiVersion: kubevirt.io/v1
+kind: VirtualMachine
+metadata:
+  name: fedora2
+  namespace: virtualization-deploy
+spec:
+  dataVolumeTemplates:
+  - metadata:
+      name: fedora2-volume
+    spec:
+      source:
+       http:
+        url: https://download.fedoraproject.org/pub/fedora/linux/releases/45/Cloud/x86_64/images/Fedora-Cloud-Base-Generic-45-1.4.x86_64.qcow2 
+      storage:
+        resources:
+          requests:
+            storage: 20Gi
+        volumeMode: Block
+        storageClassName: ocs-external-storagecluster-ceph-rbd-virtualization
+  running: true
+  template:
+    metadata:
+      labels:
+        app: myvm1
+    spec:
+      architecture: amd64
+      domain:
+        cpu:
+          cores: 1
+          sockets: 1
+          threads: 1
+        devices:
+          disks:
+          - disk:
+              bus: virtio
+            name: fedora2-disk
+          - disk:
+              bus: virtio
+            name: cloudinitdisk
+        machine:
+          type: pc-q35-rhel9.2.0
+        resources: 
+         requests:
+          memory: 4Gi
+      volumes:
+      - dataVolume:
+          name: fedora2-volume
+        name: fedora2-disk
+      - cloudInitConfigDrive:
+          userData: |
+            #cloud-config
+            user: fedora2
+            password: redhat123
+            chpasswd:
+              expire: false
+            packages:
+             - httpd
+            runcmd:
+             - systemctl enable httpd
+             - systemctl start httpd
+             - echo "Helloworld from Fedora1" >> /var/www/html/index.html
+        name: cloudinitdisk
